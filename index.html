@@ -19,7 +19,7 @@
         <h4>Submit Main Json</h4>
         <input type="file" id="JSONmain" accept=".json">
         <h4>Submit TNT Json</h4>
-        <input type="file" id="JSONtnt" accept=".json">
+        <input type="file" id="JSONtnt" accept=".json" multiple>
         <br>
         <h4>Once both files are there, click submit!</h4>
         <button type="button" onclick="handleFileSelection()">Submit</button> <br><br>
@@ -40,7 +40,7 @@
     </div>
   </div>
 
-  <p>Planned features: multiple TNT uploads, download button, progress bar.</p>
+  <p>Planned features: auto set new download to JSONmain file</p>
 
   <script>
     const fileContentDisplay = document.getElementById("file-content");
@@ -152,20 +152,20 @@
 
     async function handleFileSelection() {
       const fileMain = fileInput.files[0];
-      const fileTNT = fileInput2.files[0];
+      const fileTNT = fileInput2.files;
       const doggi_db = new DoggiDB();
       fileContentDisplay.textContent = ""; // Clear previous file content
       messageDisplay.textContent = ""; // Clear previous messages
 
       // Validate file existence and type
-      if (!fileMain || !fileTNT) {
-        showMessage("No file selected. Please choose a file. >:(", "error");
+      if (!fileMain || !fileTNT[0]) {
+        showMessage("Missing file(s) >:(", "error");
         return;
       }
 
-      // Read the file
+      // Read the main file
       const mainText = await readFile(fileMain);
-      const tntText = await readFile(fileTNT);
+
       
       // shows file for added clarity
       mainReading = JSON.parse(mainText);
@@ -175,17 +175,25 @@
       console.log("main")
       console.log(mainReading);
 
+      // Read the TNT files
+      
+      for (let i = 0; i < fileTNT.length; i++) {
+      let tntText = await readFile(fileTNT[i]);
       // shows file for added clarity
       tntReading = JSON.parse(tntText);
       //take the TNT file and populate doggi_db
       doggi_db.populateFromTNT(tntReading);
 
       //prepare into string format for HTML
+      showMessage(`File ${i+1} out of ${fileTNT.length}`);
       displayformatting = JSON.stringify(doggi_db, null, "  ");
       fileContentDisplay.textContent = displayformatting;
       txtDisplay.textContent = displayformatting;
-      console.log("TNT");
+      console.log(`TNT ${i}`);
       console.log(tntReading);
+    }
+      
+      
 
       lastStep = new Blob([displayformatting],{ type:'application/json' });
       const newurl = URL.createObjectURL(lastStep);
@@ -204,8 +212,8 @@
 
     // Displays a message to the user
     function showMessage(message, type) {
-      messageDisplay.textContent += message;
-      messageDisplay.style.color = type === "error" ? "red" : "green";
+      messageDisplay.textContent += `${message} `;
+      messageDisplay.style.color = type === "error" ? "LightPink" : "LightGreen";
     }
 
   </script>
